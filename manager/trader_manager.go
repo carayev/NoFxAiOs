@@ -810,14 +810,7 @@ func (tm *TraderManager) LoadUserTraders(database *config.Database, userID strin
 
 	// 为每个交易员加载配置
 	for _, traderCfg := range traders {
-		// 检查是否已经加载过这个交易员
-		if _, exists := tm.traders[traderCfg.ID]; exists {
-			log.Printf("⚠️ 交易员 %s 已经加载，跳过", traderCfg.Name)
-			continue
-		}
-
 		// 从已查询的列表中查找AI模型配置
-
 		var aiModelCfg *config.AIModelConfig
 		// 优先精确匹配 model.ID（新版逻辑）
 		for _, model := range aiModels {
@@ -863,6 +856,42 @@ func (tm *TraderManager) LoadUserTraders(database *config.Database, userID strin
 
 		if !exchangeCfg.Enabled {
 			log.Printf("⚠️ 交易员 %s 的交易所 %s 未启用，跳过", traderCfg.Name, traderCfg.ExchangeID)
+			continue
+		}
+
+		// 检查是否已经加载过这个交易员
+		if existingTrader, exists := tm.traders[traderCfg.ID]; exists {
+			// 交易员已存在，需要更新配置
+			log.Printf("🔄 交易员 %s 已加载，将重新加载新配置", traderCfg.Name)
+
+			// 检查是否正在运行
+			status := existingTrader.GetStatus()
+			wasRunning := false
+			if isRunning, ok := status["is_running"].(bool); ok && isRunning {
+				wasRunning = true
+				existingTrader.Stop()
+				log.Printf("⏹  已停止运行中的交易员: %s", traderCfg.Name)
+			}
+
+			// 从 map 中移除旧实例
+			delete(tm.traders, traderCfg.ID)
+			log.Printf("🗑️  已移除旧的交易员实例: %s", traderCfg.Name)
+
+			// 加载新配置
+			err = tm.loadSingleTrader(traderCfg, aiModelCfg, exchangeCfg, coinPoolURL, oiTopURL, maxDailyLoss, maxDrawdown, stopTradingMinutes, defaultCoins, database, userID)
+			if err != nil {
+				log.Printf("⚠️ 重新加载交易员 %s 失败: %v", traderCfg.Name, err)
+				continue
+			}
+
+			// 如果之前在运行，重新启动
+			if wasRunning {
+				if newTrader, ok := tm.traders[traderCfg.ID]; ok {
+					go newTrader.Run()
+					log.Printf("▶️  已重新启动交易员: %s", traderCfg.Name)
+				}
+			}
+
 			continue
 		}
 
