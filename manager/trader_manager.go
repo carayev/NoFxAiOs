@@ -239,6 +239,8 @@ func (tm *TraderManager) addTraderFromDB(traderCfg *config.TraderRecord, aiModel
 		DefaultCoins:          defaultCoins,
 		TradingCoins:          tradingCoins,
 		SystemPromptTemplate:  traderCfg.SystemPromptTemplate, // 系统提示词模板
+		TakerFeeRate:          traderCfg.TakerFeeRate,         // P0修复：从数据库读取Taker费率
+		MakerFeeRate:          traderCfg.MakerFeeRate,         // P0修复：从数据库读取Maker费率
 	}
 
 	// 根据交易所类型设置API密钥
@@ -345,6 +347,8 @@ func (tm *TraderManager) AddTraderFromDB(traderCfg *config.TraderRecord, aiModel
 		IsCrossMargin:         traderCfg.IsCrossMargin,
 		DefaultCoins:          defaultCoins,
 		TradingCoins:          tradingCoins,
+		TakerFeeRate:          traderCfg.TakerFeeRate, // P0修复：从数据库读取Taker费率
+		MakerFeeRate:          traderCfg.MakerFeeRate, // P0修复：从数据库读取Maker费率
 	}
 
 	// 根据交易所类型设置API密钥
@@ -893,6 +897,8 @@ func (tm *TraderManager) loadSingleTrader(traderCfg *config.TraderRecord, aiMode
 		TradingCoins:         tradingCoins,
 		SystemPromptTemplate: traderCfg.SystemPromptTemplate, // 系统提示词模板
 		HyperliquidTestnet:   exchangeCfg.Testnet,            // Hyperliquid测试网
+		TakerFeeRate:         traderCfg.TakerFeeRate,         // P0修复：从数据库读取Taker费率
+		MakerFeeRate:         traderCfg.MakerFeeRate,         // P0修复：从数据库读取Maker费率
 	}
 
 	// 根据交易所类型设置API密钥
