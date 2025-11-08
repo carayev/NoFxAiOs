@@ -5,6 +5,7 @@ import { EquityChart } from './components/EquityChart'
 import { AITradersPage } from './components/AITradersPage'
 import { LoginPage } from './components/LoginPage'
 import { RegisterPage } from './components/RegisterPage'
+import { RegistrationDisabled } from './components/RegistrationDisabled'
 import { ResetPasswordPage } from './components/ResetPasswordPage'
 import { CompetitionPage } from './components/CompetitionPage'
 import { LandingPage } from './pages/LandingPage'
@@ -44,7 +45,7 @@ function getModelDisplayName(modelId: string): string {
 function App() {
   const { language, setLanguage } = useLanguage()
   const { user, token, logout, isLoading } = useAuth()
-  const { loading: configLoading } = useSystemConfig()
+  const { config: systemConfig, loading: configLoading } = useSystemConfig()
   const [route, setRoute] = useState(window.location.pathname)
 
   // 从URL路径读取初始页面状态（支持刷新保持页面）
@@ -229,7 +230,12 @@ function App() {
   if (route === '/login') {
     return <LoginPage />
   }
+  const registrationEnabled = systemConfig?.registration_enabled !== false
+
   if (route === '/register') {
+    if (!registrationEnabled) {
+      return <RegistrationDisabled />
+    }
     return <RegisterPage />
   }
   if (route === '/faq') {
